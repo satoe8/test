@@ -13,7 +13,7 @@ module medianof3 #(parameter SIZE=3, parameter DATA_WIDTH=16)(
   input logic [DATA_WIDTH-1:0] datain [SIZE],  
   output logic [DATA_WIDTH-1:0] mdnflag,
   output logic [DATA_WIDTH-1:0] dataout [SIZE],
-  output logic [DATA_WIDTH-1:0] medianout,
+  output logic [DATA_WIDTH-1:0] finaltemp,
   output logic maintenance_flag
 );
 begin
@@ -21,9 +21,10 @@ begin
   typedef enum {INBOUND, GOTOUT, OUTBOUND, GOTIN, FAIL, NUMSTATES} state_type;
   logic [DATA_WIDTH-1:0] amp [SIZE]; logic [DATA_WIDTH-1:0] d_A [SIZE];
   state_type [SIZE-1:0] STATE, [SIZE-1:0] NEXTSTATE;
-  logic [5:0] contig_cnt_in [SIZE];
-  logic [5:0] contig_cnt_out [SIZE];
-  logic increment_in [SIZE];
+  logic [5:0] contig_cnt [SIZE];
+  logic mdnflag_local[SIZE];
+  logic [SIZE-1:0] finaltemp_local;
+
   //find amplitudes of each temperature reading and store in amp
   always_comb begin
     int i;
@@ -35,48 +36,66 @@ begin
     for (i=0; i < SIZE; i++) begin
       d_A[i] = '0;
       for (j=0; j<SIZE; j++) d_A[i] += (amp[i] - amp[j] < 0)? ~(amp[i] - amp[j]) + 1 : amp[i] - amp[j];
-      //check for out-of-bound for counter
-      if (STATE[i] == INBOUND) begin
-        if (d_A[i] > 0.04 * amp[i]) begin increment[i] = 1'b1;
-    
-
+      
+      //NEXT_STATE_LOGIC 
       case (STATE[i])
-        INBOUND: (d_A[i] > 0.04 * amp[i]) ? GOTOUT : INBOUND;
-        GOTOUT: (contig_cnt[i] >= 20) ? OUTBOUND : GOTOUT;
-        OUTBOUND: (d_A[i] <= 0.04 * amp[i]) GOTIN : OUTBOUND;
-        GOTIN: (contig_cnt[i] >= 40) INBOUND : GOTIN;
-        FAIL: 
-          default: STATE[i];
-
-
+        INBOUND: begin
+          contig_cnt[i] = 0; increment[i] = 0; NEXTSTATE[i] = INBOUND;  mdnflag_local[i] = 0;
+          if (d_A[i] > 0.04 * amp[i]) begin
+            NEXTSTATE[i] = GOTOUT; increment[i] = 1; end
+        end
+        GOTOUT: begin
+          NEXTSTATE[i] = GOTOUT;
+          if (contig_cnt[i] >= 20)) begin
+            NEXTSTATE[i] = OUTBOUND; increment[i] = 0; contig_cnt[i] = 0;
+          else if (d_A[i] <= 0.04 * amp[i]) begin
+            NEXTSTATE[i] = INBOUND; contig_cnt[i] = 0; increment[i] = 0;
+          end
+        end
+        OUTBOUND: begin
+          NEXTSTATE[i] = OUTBOUND;
+          if (d_A[i] <= 0.04 * amp[i]) begin
+            NEXTSTATE[i] = GOTOUT; increment[i] = 1; end
+        end
+        GOTIN: begin
+          NEXTSTATE[i] = GOTIN;
+          if (contig_cnt[i] >= 40) begin
+            NEXTSTATE[i] = INBOUND; increment[i] = 0; contig_cnt[i] = 0; mdnflag_local[i] = 1;
+          end
+          else if (d_A[i] > 0.04 * amp[i]) begin
+            NEXTSTATE[i] = OUTBOUND; contig_cnt[i] = 0; increment[i] = 0;
+          end
+        end
+        FAIL: //if there are < 2 working sensors
+        default: NEXTSTATE[i] = INBOUND;
       endcase
+
+    //
  
-    end
+    end //for
   end //always_comb
 
-  
-  always_ff @(posedge clk, negedge n_rst) begin
+
+  always_ff @(posedge clk, negedge n_rst) begin: OUTPUTS
     if (~n_rst) begin
       STATE = INBOUNDS;
-      contig_cnt_in = '0; contig_cnt_out = '0;
+      contig_cnt = '0;
     end
     else
-      int k;
-      for (k=0; k < SIZE; k++) begin
-        case (STATE[k])
-          INBOUND: begin
-            
-          end
-          GOTOUT: begin
-            contig_cnt[k] += increment;
-            
-          end
-          OUTBOUND:
-          GOTIN:
-          FAIL: 
-          default: INBOUND;
-        endcase
-      end //for
+      dataout <= datain;
+      STATE <= NEXTSTATE;
+      mdnflag <= mdnflag_local;
+      finaltemp = finaltemp_local;
+    int k;
+    for (k=0; k<SIZE; k++) begin
+      case (STATE[k]) begin
+        INBOUND: begin contig_cnt[k] = 0; mdnflag_local[k] = 0; end
+        GOTOUT: begin contig_cnt[k] += 1; mdnflag_local[k] = 0; end
+        OUTBOUND: begin contig_cnt[k] = 0; mdnflag_local[k] = 1; end
+        GOTIN: begin contig_cnt[k] += 1; mdnflag_local[k] = 1; end
+        FAIL: //figure out
+        default: begin contig_cnt[k] = 0; mdnflag_local[k] = 0; end
+      endcase
   end
 
 end
