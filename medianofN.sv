@@ -70,9 +70,13 @@ begin
         default: NEXTSTATE[i] = INBOUND;
       endcase
 
-    //
+    
  
     end //for
+    //voting + median choosing
+    
+
+        
   end //always_comb
 
 
