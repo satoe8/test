@@ -79,8 +79,29 @@ begin
     //TODO: write a quickselect function that finds the median of all the datain whose state is INBOUND or GOTOUT.
 
         
-  end //always_comb
+  end //always_comb (E)
+  
+  always_comb begin
+    int good_count = 0;
+    logic signed [DATA_WIDTH-1:0] valid_samples [SIZE];
 
+    // Fill valid_samples with senors that aren't failing
+    for (int k = 0; k < SIZE; k++) begin
+      if (STATE[k] == INBOUND || STATE[k] == GOTOUT) begin
+        valid_samples[good_count] = datain[k];
+	good count++;
+      end
+    end
+
+    // FLAG FOR MAINTENANCE: when we can no longer perform detection
+    case (good_count)
+      3: finaltemp_local = median3(valid_samples[0], valid_samples[1], valid_samples[2]);
+      2: finaltemp_local = (valid_samples[0] + valid_samples[1]) >>> 1; // Avg of 2
+      1: finaltemp_local = valid_samples[0]
+      default: finaltemp_local = '0;
+    endcase
+  end
+// (E)
 
   always_ff @(posedge clk, negedge n_rst) begin: OUTPUTS
     if (~n_rst) begin
