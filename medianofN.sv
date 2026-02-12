@@ -42,28 +42,28 @@ begin
         INBOUND: begin
           contig_cnt[i] = 0; increment[i] = 0; NEXTSTATE[i] = INBOUND;  mdnflag_local[i] = 0;
           if (d_A[i] > 0.04 * amp[i]) begin
-            NEXTSTATE[i] = GOTOUT; increment[i] = 1; end
+            NEXTSTATE[i] = GOTOUT; end
         end
         GOTOUT: begin
           NEXTSTATE[i] = GOTOUT;
           if (contig_cnt[i] >= 20)) begin
-            NEXTSTATE[i] = OUTBOUND; increment[i] = 0; contig_cnt[i] = 0;
+            NEXTSTATE[i] = OUTBOUND;
           else if (d_A[i] <= 0.04 * amp[i]) begin
-            NEXTSTATE[i] = INBOUND; contig_cnt[i] = 0; increment[i] = 0;
+            NEXTSTATE[i] = INBOUND;
           end
         end
         OUTBOUND: begin
           NEXTSTATE[i] = OUTBOUND;
           if (d_A[i] <= 0.04 * amp[i]) begin
-            NEXTSTATE[i] = GOTOUT; increment[i] = 1; end
+            NEXTSTATE[i] = GOTOUT;end
         end
         GOTIN: begin
           NEXTSTATE[i] = GOTIN;
           if (contig_cnt[i] >= 40) begin
-            NEXTSTATE[i] = INBOUND; increment[i] = 0; contig_cnt[i] = 0; mdnflag_local[i] = 1;
+            NEXTSTATE[i] = INBOUND; 
           end
           else if (d_A[i] > 0.04 * amp[i]) begin
-            NEXTSTATE[i] = OUTBOUND; contig_cnt[i] = 0; increment[i] = 0;
+            NEXTSTATE[i] = OUTBOUND;
           end
         end
         FAIL: //if there are < 2 working sensors
@@ -74,7 +74,9 @@ begin
  
     end //for
     //voting + median choosing
-    
+        if (SIZE==3)
+          assign finaltemp_local = #(.W(DATA_WIDTH) median3 (data
+    //TODO: write a quickselect function that finds the median of all the datain whose state is INBOUND or GOTOUT.
 
         
   end //always_comb
@@ -105,3 +107,20 @@ begin
 end
 
 endmodule
+
+function automatic logic signed [W-1:0] median3 #(int W=16)
+(
+  input logic signed [W-1:0] a,
+  input logic signed [W-1:0] b,
+  input logic signed [W-1:0] c
+);
+  if (a < b) begin
+    if (b < c)      return b; // a<b<c
+    else if (a < c) return c; // a<c<=b
+    else            return a; // c<=a<b
+  end else begin // a>=b
+    if (a < c)      return a; // b<=a<c
+    else if (b < c) return c; // b<c<=a
+    else            return b; // c<=b<=a
+  end
+endfunction
