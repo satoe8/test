@@ -33,3 +33,16 @@ Truth Table for System Health:Truth Table for Individual Channels:
 
 Performs voting on all valid voices
 */
+
+module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
+      input logic [SIZE-1:0] outofboundsflag, firstordflag, secordflag,
+      input logic [DATA_WIDTH-1:0] data_in [SIZE],
+      output logic [DATA_WIDTH-1:0] data_out [SIZE],
+      output logic [1:0] channel_health [SIZE],
+      output logic [1:0] system_health,
+      output logic [DATA_WIDTH-1:0] finaltemp
+);
+
+
+
+endmodule
