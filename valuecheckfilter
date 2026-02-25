@@ -8,13 +8,11 @@ If a sensor is working, it checks for 20 continuous frames of out-of-bounds read
 If a sensor is failed, it checks for 40 continuous frames of in-bounds behavior before lowering the flag
 */
 //SV Module
-module medianof3 #(parameter SIZE=3, parameter DATA_WIDTH=16)(
+module valuecheckfilter #(parameter SIZE=3, parameter DATA_WIDTH=16)(
   input logic clk, n_rst,
   input logic [DATA_WIDTH-1:0] datain [SIZE],  
-  output logic [DATA_WIDTH-1:0] mdnflag,
+	output logic [DATA_WIDTH-1:0] outofboundsflag,
   output logic [DATA_WIDTH-1:0] dataout [SIZE],
-  output logic [DATA_WIDTH-1:0] finaltemp,
-  output logic maintenance_flag
 );
 begin
    //15 bits for number + 1 sign bit
@@ -22,11 +20,10 @@ begin
   logic [DATA_WIDTH-1:0] amp [SIZE]; logic [DATA_WIDTH-1:0] d_A [SIZE];
   state_type [SIZE-1:0] STATE, [SIZE-1:0] NEXTSTATE;
   logic [5:0] contig_cnt [SIZE];
-  logic mdnflag_local[SIZE];
-  logic [SIZE-1:0] finaltemp_local;
+  logic outofboundsflag_local[SIZE];
 
   //find amplitudes of each temperature reading and store in amp
-  always_comb begin
+  always_comb begin: FIND_AVG_DIFF
     int i;
     for (i=0; i < SIZE; i++) begin
       amp[i] = (datain[i] < 0) ? (~datain[i] + 1) : datain[i]; //twos complement
@@ -69,18 +66,9 @@ begin
         FAIL: //if there are < 2 working sensors
         default: NEXTSTATE[i] = INBOUND;
       endcase
-
-    
- 
     end //for
-    //voting + median choosing
-        if (SIZE==3)
-          assign finaltemp_local = #(.W(DATA_WIDTH) median3 (data
-    //TODO: write a quickselect function that finds the median of all the datain whose state is INBOUND or GOTOUT.
-
-        
   end //always_comb (E)
-  
+  /*
   always_comb begin
     int good_count = 0;
     logic signed [DATA_WIDTH-1:0] valid_samples [SIZE];
@@ -92,7 +80,7 @@ begin
 	good count++;
       end
     end
-
+	
     // FLAG FOR MAINTENANCE: when we can no longer perform detection
     case (good_count)
       3: finaltemp_local = median3(valid_samples[0], valid_samples[1], valid_samples[2]);
@@ -102,18 +90,22 @@ begin
     endcase
   end
 // (E)
-
-  always_ff @(posedge clk, negedge n_rst) begin: OUTPUTS
+*/
+always_ff @(posedge clk, negedge n_rst) begin: REGISTER
     if (~n_rst) begin
       STATE = INBOUNDS;
       contig_cnt = '0;
     end
-    else
+    else 
       dataout <= datain;
       STATE <= NEXTSTATE;
       mdnflag <= mdnflag_local;
       finaltemp = finaltemp_local;
-    int k;
+  	end
+endmodule
+
+always_comb begin: OUTPUT LOGIC
+	 int k;
     for (k=0; k<SIZE; k++) begin
       case (STATE[k]) begin
         INBOUND: begin contig_cnt[k] = 0; mdnflag_local[k] = 0; end
@@ -123,12 +115,8 @@ begin
         FAIL: //figure out
         default: begin contig_cnt[k] = 0; mdnflag_local[k] = 0; end
       endcase
-  end
-
 end
-
-endmodule
-
+/*
 function automatic logic signed [W-1:0] median3 #(int W=16)
 (
   input logic signed [W-1:0] a,
@@ -145,3 +133,4 @@ function automatic logic signed [W-1:0] median3 #(int W=16)
     else            return b; // c<=b<=a
   end
 endfunction
+*/
