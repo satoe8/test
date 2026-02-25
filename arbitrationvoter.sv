@@ -58,7 +58,7 @@ module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
 //FX LIST
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
       function automatic integer find_passthru_idx (
-            input logic VALID [SIZE], input logic 
+            input logic VALID [SIZE] 
       );
             integer i;
             for (i=0; i < SIZE; i++) begin
@@ -67,9 +67,26 @@ module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
             return 0;
       endfunction
 
-      function findmediantemp (input arg_list);
-          // local variables
-          statements;
+      function automatic logic [DATA_WIDTH-1:0] findmedian( //only supports until numvalid == 4
+            input logic VALID[SIZE], input logic [DATA_WIDTH-1:0] data_in [SIZE], input logic [1:0] numvalid [SIZE]
+      );
+            logic [DATA_WIDTH-1:0] median;
+            if (numvalid > 4) begin
+                  //use sangjin bubble sort
+            end
+            else if (numvalid == 4) begin
+                  //fill in
+            end
+            else if (numvalid == 3) begin
+                  //fill in
+            end
+            else if (numvalid == 2) begin
+                  //choose max
+            end
+            else begin
+
+            end
+            end
           return expression;
       endfunction
 //-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=      
@@ -97,14 +114,13 @@ module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
             system_health = SYS_HEALTH;
             //output final temperature value
             case (SYS_HEALTH) begin
-                  HEALTHY:
-                  PASSTHRU: finaltemp = 
+                  HEALTHY: finaltemp = findmedian(VALID, data_in, numvalid);
+                  NOTVOTE: finaltemp = findmedian(VALID, data_in, numvalid);
+                  PASSTHRU: finaltemp = data_in [find_passthru_idx(VALID)];
                   FAILURE: finaltemp = FAILURE_TEMP;
             endcase
-      
-            
-
       end//always_comb
+                  
 endmodule 
 
 
