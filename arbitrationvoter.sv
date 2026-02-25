@@ -1,0 +1,35 @@
+//Author: Aadi Wu wu2091
+/*
+Uses comb logic to determine individual input channel health using fault flags outputted by valuecheck, firstorder, and secondorder filtering modules.
+
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+Truth Table for Individual Channels:
+
+outofboundsflag[i] | firstordflag[i] | secordflag[i] | valid[i] | channelhealth[i]
+----------------------------------------------------------------------------------
+      1            |       x         |      x        |   0       |        S3      |
+----------------------------------------------------------------------------------
+      0            |       1         |      x        |   0       |        S2      |
+----------------------------------------------------------------------------------
+      0            |       0         |      1        |   1       |        S1      |
+----------------------------------------------------------------------------------
+      0            |       0         |      0        |   1       |        S0      |
+-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=
+Uses comb logic to determine system health
+Truth Table for System Health:Truth Table for Individual Channels:
+
+#valid channels    | system health   | Notes
+----------------------------------------------------------------------------------
+      4            |   HEALTHY       |  Output median value
+----------------------------------------------------------------------------------
+      3            |   HEALTHY       |  Output median value
+----------------------------------------------------------------------------------
+      2            |   HEALTHY       |  Output larger value
+----------------------------------------------------------------------------------
+      1            |   PASSTHRU      |  Pass-through
+----------------------------------------------------------------------------------
+      0            |   FAILURE       |  Raise maintenence flag, output failure constant
+
+
+Performs voting on all valid voices
+*/
