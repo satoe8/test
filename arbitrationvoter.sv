@@ -42,17 +42,21 @@ module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
       output logic [1:0] system_health,
       output logic [DATA_WIDTH-1:0] finaltemp
       );
-      typedef enum {S0, S1, S2, S3} type_channel_health;
-      typedef enum {HEALTHY, NOTVOTE, PASSTHRU, FAILURE} type_sys_health;
-      integer idx;
+      typedef enum logic [1:0] {S0, S1, S2, S3} type_channel_health;
+      typedef enum logic [1:0] {HEALTHY, NOTVOTE, PASSTHRU, FAILURE} type_sys_health;
+      integer idx, kdx;
       
       type_channel_health CHNL_HEALTH [SIZE];
       type_sys_health SYS_HEALTH;
       logic VALID [SIZE];
       logic [SIZE-1:0] numvalid;
       
-      always_comb begin: DETERMINE_HEALTH
-            //individual channel heatlth
+      //pass raw values thru
+      assign data_out = data_in;
+      
+      always_comb begin
+            //DETERMINE HEALTH
+            //indv channel health
             for (idx=0; idx < SIZE; idx++) begin
                   if (outofboundsflag[idx]) begin CHNL_HEALTH[idx] = S3; VALID[idx] = 0; end
                   else begin
@@ -67,11 +71,21 @@ module arbitrationvoter #(parameter SIZE=4, parameter DATA_WIDTH=16) (
             else if (numvalid == 2) SYS_HEALTH = NOTVOTE;
             else if (numvalid == 1) SYS_HEALTH = PASSTHRU;
             else SYS_HEALTH = FAILURE;
-      end //always_comb: DETERMINE_HEALTH
+            
+            //OUTPUT
+            //connect local vars w output ports
+            for (kdx=0; kdx<SIZE; kdx++) channel_health[kdx] = CHNL_HEALTH[kdx];
+            system_health = SYS_HEALTH;
+            //output final temperature value
+            case (SYS_HEALTH) begin
+                  HEALTHY:
+                  PASSTHRU:
+                  FAILURE: 
+            endcase
+      
+            
 
-      always_comb begin: OUTPUT
-
-      end
-endmodule //always_comb: OUTPUT
+      end//always_comb
+endmodule 
 
 //add median function
