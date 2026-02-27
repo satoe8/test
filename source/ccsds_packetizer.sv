@@ -3,6 +3,7 @@
 // Missing code: trigger_send for FSM (seperate file (in the creation)) that detects when new data is ready from your sensors or when a timer hits a certain value (e.g., "Send one packet every 100ms").
 // Missing feature: The current FSM assumes the receiver is always ready. In a professional design, you would add an input logic ready signal. The FSM would stay in a state until ready is high.
 
+`timescale 1ns/1ps
 
 module ccsds_packetizer #(
     parameter logic [10:0] APID = 11'h123, // APID: Application Process Identifier (defined 11 bits)

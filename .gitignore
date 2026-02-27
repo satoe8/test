@@ -1,0 +1,6 @@
+pdks/
+sim_build/
+mapped/
+*.log
+*.vcd
+*.o
